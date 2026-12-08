@@ -60,7 +60,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # El servicio no necesita conexiones externas para atender solicitudes.
         return {"status": "ready"}
 
-    @application.get("/version", summary="Identificar la versión y el pod desplegados")
+    @application.get(
+        "/version",
+        summary="Identificar la versión y el pod desplegados",
+        description="Devuelve la versión configurada y el nombre del host que atendió la solicitud.",
+    )
     async def version():
         return {
             "app": settings.name,
