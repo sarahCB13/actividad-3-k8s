@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: micro
+  namespace: argocd
+spec:
+  description: Servicio de tareas en los entornos de la actividad
+  sourceRepos:
+    - 'https://github.com/sarahCB13/actividad-3-k8s.git'
+  # El proyecto solo puede actuar en el clúster local y en estos dos namespaces.
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: micro-dev
+    - server: https://kubernetes.default.svc
+      namespace: micro-prod
+  # Argo CD puede crear los namespaces declarados en sus Applications.
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: ''
+      kind: ConfigMap
+    - group: ''
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler

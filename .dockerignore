@@ -1,0 +1,5 @@
+# El contexto contiene solo los insumos que copia el Dockerfile.
+**
+!requirements.txt
+!app/
+!app/*.py

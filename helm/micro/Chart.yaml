@@ -1,0 +1,6 @@
+apiVersion: v2
+name: micro
+description: Servicio de tareas en memoria para la actividad de arquitectura de software
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

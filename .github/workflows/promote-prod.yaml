@@ -1,0 +1,55 @@
+name: Promover dev a prod
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: promover-micro-prod
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Registrar versión aprobada para prod
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      YQ_VERSION: v4.54.3
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Descargar yq
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/yq" --retry 3 \
+            "https://github.com/mikefarah/yq/releases/download/$YQ_VERSION/yq_linux_amd64"
+          chmod +x "$RUNNER_TEMP/yq"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Copiar tag de dev
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git pull --rebase origin main
+          TAG="$(yq -r '.image.tag' helm/micro/values-dev.yaml)"
+          # El marcador inicial no corresponde a una publicación de CI.
+          if [[ ! "$TAG" =~ ^sha-[0-9a-f]{7}$ ]]; then
+            echo "::error::Espera la primera publicación de dev antes de promover."
+            exit 1
+          fi
+          export TAG
+          file=helm/micro/values-prod.yaml
+          yq -i '.image.tag = strenv(TAG)' "$file"
+          git add -- "$file"
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deploy): prod -> $TAG [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+          printf '### Promoción registrada\n\nTag de prod: **%s**. Sincroniza micro-prod desde Argo CD.\n' \
+            "$TAG" >> "$GITHUB_STEP_SUMMARY"

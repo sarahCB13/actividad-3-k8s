@@ -1,0 +1,72 @@
+# Réplicas fijas para los entornos donde no actúa el HPA.
+replicaCount: 1
+
+image:
+  # GHCR requiere el propietario y el repositorio en minúsculas.
+  repository: ghcr.io/sarahcb13/actividad-3-k8s
+  # Si queda vacío, el chart usa appVersion. CI fija el SHA en el override de dev.
+  tag: ""
+  # Las etiquetas por commit permiten reutilizar la imagen local con el mismo SHA.
+  pullPolicy: IfNotPresent
+
+service:
+  # Solo se accede desde el clúster o mediante port-forward.
+  type: ClusterIP
+  port: 8000
+
+# Puerto interno al que apuntan el Service y las sondas.
+containerPort: 8000
+
+# Ajustes no sensibles que se entregan a través del ConfigMap.
+env:
+  APP_NAME: micro-tareas
+  APP_ENV: local
+  APP_MESSAGE: Servicio de tareas listo
+  LOG_LEVEL: info
+
+# Los requests reservan capacidad y sirven de base para el porcentaje de CPU del HPA.
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+# Readiness controla el tráfico y liveness permite reiniciar un contenedor bloqueado.
+probes:
+  liveness:
+    httpGet:
+      path: /health
+      port: http
+    initialDelaySeconds: 3
+    periodSeconds: 10
+    timeoutSeconds: 2
+  readiness:
+    httpGet:
+      path: /ready
+      port: http
+    periodSeconds: 3
+    timeoutSeconds: 2
+
+# Metadatos opcionales para integraciones del clúster.
+podAnnotations: {}
+
+# La API solo usa memoria y stdout. Se puede ejecutar con un sistema de archivos de solo lectura.
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+
+# Con HPA activo, Kubernetes controla las réplicas según las métricas disponibles.
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 70

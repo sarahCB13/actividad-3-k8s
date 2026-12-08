@@ -1,0 +1,21 @@
+# Tres réplicas como mínimo. Una vez habilitado, el HPA controla esta escala.
+replicaCount: 3
+image:
+  # La promoción manual copia aquí la versión aprobada en dev.
+  tag: "0.1.0"
+env:
+  APP_ENV: prod
+  APP_MESSAGE: Servicio de tareas en producción
+  LOG_LEVEL: info
+resources:
+  requests:
+    cpu: 100m
+    memory: 96Mi
+  limits:
+    cpu: 500m
+    memory: 192Mi
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70

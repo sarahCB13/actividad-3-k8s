@@ -1,0 +1,11 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+# Un nodo basta para la práctica; los servicios se consultan por port-forward.
+nodes:
+  - role: control-plane
+    # Algunos motores locales todavía usan cgroup v1. Este ajuste solo rige en kind.
+    kubeadmConfigPatches:
+      - |
+        apiVersion: kubelet.config.k8s.io/v1beta1
+        kind: KubeletConfiguration
+        failCgroupV1: false

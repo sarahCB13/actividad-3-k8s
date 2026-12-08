@@ -1,0 +1,55 @@
+{{- $repository := required "image.repository es obligatorio" .Values.image.repository -}}
+{{- if ne $repository (lower $repository) -}}
+{{- fail "image.repository debe estar en minúsculas" -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "micro.fullname" . }}
+  labels:
+    {{- include "micro.labels" . | nindent 4 }}
+spec:
+  # Omitir replicas evita que el Deployment y el HPA disputen el número de pods.
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "micro.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "micro.labels" . | nindent 8 }}
+      annotations:
+        # Las variables de entorno se leen al iniciar un pod. El hash fuerza su renovación.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with omit .Values.podAnnotations "checksum/config" }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      # El servicio de tareas no utiliza la API de Kubernetes.
+      automountServiceAccountToken: false
+      containers:
+        - name: micro
+          image: {{ printf "%s:%s" $repository (include "micro.imageTag" .) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "micro.fullname" . }}
+          env:
+            # /version refleja la misma etiqueta que usa el Deployment.
+            - name: APP_VERSION
+              value: {{ include "micro.imageTag" . | quote }}
+            - name: PORT
+              value: {{ .Values.containerPort | quote }}
+          livenessProbe:
+            {{- toYaml .Values.probes.liveness | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.probes.readiness | nindent 12 }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}

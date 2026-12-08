@@ -1,0 +1,21 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: micro-prod
+  namespace: argocd
+spec:
+  project: micro
+  source:
+    repoURL: 'https://github.com/sarahCB13/actividad-3-k8s.git'
+    targetRevision: main
+    path: helm/micro
+    helm:
+      valueFiles:
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: micro-prod
+  syncPolicy:
+    # La sincronización empieza solo después de aprobar la revisión en Argo CD.
+    syncOptions:
+      - CreateNamespace=true

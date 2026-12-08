@@ -1,0 +1,16 @@
+# Una réplica de bajo consumo facilita seguir un único pod durante la demostración.
+replicaCount: 1
+image:
+  # GitHub Actions sustituye el marcador inicial tras la primera publicación.
+  tag: "0.1.0"
+env:
+  APP_ENV: dev
+  APP_MESSAGE: Servicio de tareas en desarrollo
+  LOG_LEVEL: debug
+resources:
+  requests:
+    cpu: 25m
+    memory: 48Mi
+  limits:
+    cpu: 150m
+    memory: 96Mi
