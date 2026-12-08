@@ -2,7 +2,7 @@
 replicaCount: 1
 image:
   # GitHub Actions sustituye el marcador inicial tras la primera publicación.
-  tag: "sha-0feb30a"
+  tag: "sha-a1ae7b9"
 env:
   APP_ENV: dev
   APP_MESSAGE: Servicio de tareas en desarrollo
